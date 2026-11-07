@@ -1,0 +1,59 @@
+{
+  "name": "dsh-commandcode-plus",
+  "version": "0.1.0",
+  "description": "DSH plugin: standalone Command Code LlmAdapter — owns its route outright (per-model wire protocol derived from supported_endpoints: Anthropic Messages, OpenAI chat completions or responses), speaks both the documented Provider API and the experimental alpha CLI transport, reads the live catalog + models.dev instead of a built-in snapshot, and never touches llm-pi-ai",
+  "icon": "assets/commandcode-plus.svg",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "assets/*.svg",
+    "locale/*.json",
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "commandcode",
+    "command-code",
+    "go-plan",
+    "models",
+    "refresh",
+    "plugin",
+    "cordis"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.1.0-rc.8 <0.3.0-0"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^0.85.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-credentials": ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0",
+    "@deepseek-ai/dsh-launch-environment": ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0",
+    "@deepseek-ai/dsh-llm": ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0"
+  },
+  "license": "MIT",
+  "repository": "github:yumusb/dsh-commandcode-plus",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime"
+      ]
+    }
+  }
+}

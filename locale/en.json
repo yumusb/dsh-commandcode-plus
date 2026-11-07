@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Command Code Plus",
+    "description": "Use Command Code as a standalone LLM provider. Configure its gateway, credential, and enabled models without changing llm-pi-ai."
+  }
+}
