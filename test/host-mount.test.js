@@ -30,8 +30,10 @@ const USAGE = {
 /** A stub host: enough of ctx for apply() to mount routes/commands/adapter. */
 function makeHost({ config = {}, credential = "user_test" } = {}) {
 	const previousFetch = globalThis.fetch;
+	const calls = [];
 	globalThis.fetch = async (url) => {
 		const u = String(url);
+		calls.push(u);
 		const json = (payload) => ({ ok: true, status: 200, json: async () => payload });
 		if (u.includes("models.dev")) return json({ commandcode: { npm: "@ai-sdk/openai-compatible", models: {} } });
 		if (u.includes("view=client")) return json(CLIENT_CATALOG);
@@ -73,7 +75,7 @@ function makeHost({ config = {}, credential = "user_test" } = {}) {
 	};
 	apply(ctx, configuration(config));
 	return {
-		routes, commands, registrations, updates, replaced,
+		routes, commands, registrations, updates, replaced, calls,
 		restore: () => { globalThis.fetch = previousFetch; }
 	};
 }
@@ -85,10 +87,14 @@ function configuration(overrides) {
 
 /** Invoke one registered route the way DSH would. */
 async function callRoute(host, path, body) {
-	const route = host.routes.get(path);
-	assert.ok(route, `route ${path} is registered`);
+	// The path may carry a query string (`?force=1`); routes are mounted by
+	// pathname, while the handler still sees the full request URL.
+	const [pathname, search] = path.split("?");
+	const route = host.routes.get(pathname);
+	assert.ok(route, `route ${pathname} is registered`);
 	const req = {
 		method: body === undefined ? "GET" : "POST",
+		url: search === undefined ? pathname : `${pathname}?${search}`,
 		on(event, handler) {
 			if (event === "data") handler(Buffer.from(JSON.stringify(body ?? {})));
 			if (event === "end") handler();
@@ -167,6 +173,33 @@ test("the usage route serves the plan behind the credential, and honours showUsa
 		assert.deepEqual(disabled.json, { ok: true, disabled: true });
 	} finally {
 		disabledHost.restore();
+	}
+});
+
+test("a forced usage read bypasses the host's 60-second cache", async () => {
+	const host = makeHost();
+	try {
+		const upstreamAlphaCalls = () => host.calls.filter((url) => url.includes("/alpha/")).length;
+
+		const first = await callRoute(host, "/dsh-commandcode-plus/usage");
+		assert.equal(first.status, 200);
+		assert.equal(first.json.cached, false);
+		const afterFirst = upstreamAlphaCalls();
+		assert.ok(afterFirst > 0);
+
+		// Still inside the cache window: the poll is served from memory.
+		const warm = await callRoute(host, "/dsh-commandcode-plus/usage");
+		assert.equal(warm.json.cached, true);
+		assert.equal(upstreamAlphaCalls(), afterFirst);
+
+		// The widget's refresh button appends ?force=1: a user-initiated read
+		// must reach the billing routes even while the cache is warm.
+		const forced = await callRoute(host, "/dsh-commandcode-plus/usage?force=1");
+		assert.equal(forced.status, 200);
+		assert.equal(forced.json.cached, false);
+		assert.ok(upstreamAlphaCalls() > afterFirst);
+	} finally {
+		host.restore();
 	}
 });
 

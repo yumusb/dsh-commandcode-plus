@@ -263,9 +263,14 @@ Usage lives where the OpenCode GO usage plugin puts it: in the **sidebar footer*
 
 - **Collapsed rail** — one compact badge: `GOAT · 12%` (tooltip carries the
   detail; falls back to `CC` when no data is available).
-- **Expanded sidebar** — a `Command Code` header with the plan and days until
-  renewal, one progress row per quota window (credits, 5-hour, weekly) with
-  reset countdowns, and a refresh button. One poll a minute.
+- **Expanded sidebar** — the header puts `Command Code` and the refresh button
+  on one line; every quota window (monthly credits, 5-hour, weekly) then takes
+  two lines: label and percentage, then the bar with its reset countdown beside
+  it. The plan with days-until-renewal is a footer line under the rows. One
+  poll a minute.
+- **Refresh** — the header button forces a fresh billing read (`?force=1`)
+  instead of replaying the host's 60-second cache. A failed refresh keeps the
+  last good numbers on screen and adds one error line.
 
 The switch is `showUsage` on the plugin card (on by default, labelled "Show plan
 usage in the sidebar"). It applies immediately: flipping it saves in the
