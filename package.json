@@ -1,6 +1,6 @@
 {
   "name": "dsh-commandcode-plus",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DSH plugin: standalone Command Code LlmAdapter — owns its route outright (per-model wire protocol derived from supported_endpoints: Anthropic Messages, OpenAI chat completions or responses), speaks both the documented Provider API and the experimental alpha CLI transport, reads the live catalog + models.dev instead of a built-in snapshot, and never touches llm-pi-ai",
   "icon": "assets/commandcode-plus.svg",
   "type": "module",
