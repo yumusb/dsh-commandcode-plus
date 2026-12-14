@@ -33,15 +33,15 @@
   ],
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.1.0-rc.8 <0.3.0-0"
+    "dsh": ">=0.1.0-rc.8 <0.4.0-0"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "^0.85.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-credentials": ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0",
-    "@deepseek-ai/dsh-launch-environment": ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0",
-    "@deepseek-ai/dsh-llm": ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0"
+    "@deepseek-ai/dsh-credentials": ">=0.1.0-rc.8 <0.4.0-0",
+    "@deepseek-ai/dsh-launch-environment": ">=0.1.0-rc.8 <0.4.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.1.0-rc.8 <0.4.0-0"
   },
   "license": "MIT",
   "repository": "github:yumusb/dsh-commandcode-plus",
@@ -51,9 +51,7 @@
     },
     "client": {
       "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-client-runtime"
-      ]
+      "inject": []
     }
   }
 }

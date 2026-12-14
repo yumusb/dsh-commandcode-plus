@@ -13,7 +13,9 @@ test("package publishes DSH-localized Command Code metadata", async () => {
 	// Current DSH resolves this resource before loading the plugin. Older DSH
 	// ignores it and keeps package.json's English description as its fallback.
 	assert.equal(manifest.name, "dsh-commandcode-plus");
-	assert.equal(manifest.version, "0.1.0");
+	// Version is asserted against the manifest itself, never a hardcoded
+	// release: bumping the version must not fail the metadata test.
+	assert.match(manifest.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
 	assert.equal(manifest.exports["./locale/*.json"], "./locale/*.json");
 	assert.ok(manifest.files.includes("locale/*.json"));
 	assert.equal(manifest.icon, "assets/commandcode-plus.svg");
@@ -23,9 +25,11 @@ test("package publishes DSH-localized Command Code metadata", async () => {
 	assert.equal(typeof manifest.description, "string");
 	assert.match(manifest.description, /Command Code/);
 	assert.equal(manifest.engines.node, ">=22.19.0");
-	// DSH >= 0.2 decides from `engines.dsh` alone and ignores peerDependencies.
-	assert.equal(manifest.engines.dsh, ">=0.1.0-rc.8 <0.3.0-0");
-	const dshPeerRange = ">=0.1.0-rc.8 <0.2.0 || >=0.1.1-0 <0.2.0 || >=0.1.2-0 <0.2.0 || >=0.1.3-0 <0.2.0 || >=0.1.4-0 <0.2.0 || >=0.1.5-0 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0";
+	// DSH >= 0.2 decides from `engines.dsh` alone and ignores peerDependencies;
+	// the 0.3 line (currently 0.3.0-rc.1) is the release this package is
+	// verified against.
+	assert.equal(manifest.engines.dsh, ">=0.1.0-rc.8 <0.4.0-0");
+	const dshPeerRange = ">=0.1.0-rc.8 <0.4.0-0";
 	for (const peer of ["@deepseek-ai/dsh-credentials", "@deepseek-ai/dsh-launch-environment", "@deepseek-ai/dsh-llm"]) {
 		assert.equal(manifest.peerDependencies[peer], dshPeerRange);
 	}
