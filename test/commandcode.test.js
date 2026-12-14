@@ -7,7 +7,7 @@ import { MODELS_DEV_PROVIDER, extractCanonicalIndex, extractCatalog } from "../l
 import { alphaEndpoint, alphaHeaders, alphaThreadId, parseAlphaEvent, streamAlpha, toAlphaEnvelope } from "../lib/alpha-wire.js";
 import { classifyPiAiError, endpointFor, SUPPORTED_PROTOCOLS, toPiContext, toPiModel } from "../lib/pi-wire.js";
 import { fetchSubscription, fetchUsage, normalizeUsage, normalizeWindow, planInfo } from "../lib/usage.js";
-import { messageHasImages } from "../lib/adapter.js";
+import { CommandCodeAdapter, messageHasImages } from "../lib/adapter.js";
 
 // ── settings ──────────────────────────────────────────────────────────────
 test("config defaults describe Command Code's two transports", () => {
@@ -118,6 +118,88 @@ test("image attachments are detected so unknown capabilities can fail loudly", (
 	assert.equal(messageHasImages([{ role: "user", content: [{ type: "image", offloaded: true, attachment: { attachmentId: "i1" } }] }]), false);
 	// images nested in a tool result count too
 	assert.equal(messageHasImages([{ role: "user", content: [{ type: "tool-result", content: [{ type: "image", attachment: { attachmentId: "i2" } }] }] }]), true);
+});
+
+/** DSH >= 0.2.2-rc.5 validates an ImageRequestTarget exactly like this. */
+function assertHostImageRequestTarget(target) {
+	const checked = (value, name) => {
+		assert.ok(Number.isSafeInteger(value) && value > 0, `${name} must be a positive integer (got ${String(value)})`);
+	};
+	checked(target.width, "Image request width");
+	checked(target.height, "Image request height");
+	checked(target.maxImageBytes, "Image request maxImageBytes");
+	checked(target.imageTargetBytes, "Image request imageTargetBytes");
+	assert.ok(target.imageTargetBytes <= target.maxImageBytes, "imageTargetBytes must not exceed maxImageBytes");
+}
+
+test("the adapter's imageRequestTarget carries the split byte budgets, plus maxBytes for old hosts", () => {
+	const adapter = new CommandCodeAdapter({ options: () => Config({}), resolveApiKey: async () => "user_test" });
+	const big = { attachmentId: "img-1", mediaType: "image/png", bytes: 900000, width: 4000, height: 3000 };
+	const target = adapter.imageRequestTarget("commandcode-plus", "vision-model", big);
+	assertHostImageRequestTarget(target);
+	// long edge bounded to 2048 px, aspect ratio kept, both limits at the old 2 MiB budget
+	assert.equal(target.width, 2048);
+	assert.equal(target.height, 1536);
+	assert.equal(target.maxImageBytes, 2 * 1024 * 1024);
+	assert.equal(target.imageTargetBytes, 2 * 1024 * 1024);
+	// pre-0.2.2-rc.5 hosts read only maxBytes
+	assert.equal(target.maxBytes, target.maxImageBytes);
+
+	// portrait images are bounded by their long edge as well
+	const portrait = adapter.imageRequestTarget("commandcode-plus", "vision-model", { width: 1000, height: 5000, bytes: 10 });
+	assert.deepEqual([portrait.width, portrait.height], [410, 2048]);
+	assertHostImageRequestTarget(portrait);
+
+	// small images are never enlarged and still carry a valid split target
+	const small = adapter.imageRequestTarget("commandcode-plus", "vision-model", { width: 640, height: 480, bytes: 1000 });
+	assert.deepEqual([small.width, small.height], [640, 480]);
+	assertHostImageRequestTarget(small);
+});
+
+test("image preparation passes the split target to the host store and forwards the image", async () => {
+	const config = Config({
+		channel: "alpha",
+		models: [{ id: "vision-model", name: "Vision", input: ["text", "image"], api: "openai-completions" }]
+	});
+	let seen;
+	const attachments = {
+		readImageRequest(ref, target) {
+			seen = target;
+			// the real store throws INVALID_ATTACHMENT_REF from readRequestImageFile
+			assertHostImageRequestTarget(target);
+			return Promise.resolve({ data: new Uint8Array([137, 80, 78, 71]), mediaType: "image/png", width: target.width, height: target.height });
+		}
+	};
+	const previousFetch = globalThis.fetch;
+	let sentBody;
+	globalThis.fetch = async (_url, init) => {
+		sentBody = JSON.parse(init.body);
+		return alphaResponse([
+			{ type: "text-delta", text: "ok" },
+			{ type: "finish", finishReason: "stop" }
+		]);
+	};
+	try {
+		const adapter = new CommandCodeAdapter({
+			options: () => config,
+			resolveApiKey: async () => "user_test",
+			resolveAttachments: () => attachments
+		});
+		const chunks = await collect(adapter.stream({
+			provider: "commandcode-plus",
+			model: "vision-model",
+			messages: [{ role: "user", content: [{ type: "text", text: "look" }, { type: "image", attachment: { attachmentId: "img-1", mediaType: "image/png", bytes: 1234, width: 4000, height: 3000 } }] }]
+		}));
+		assert.ok(seen, "readImageRequest was called with a target");
+		assert.equal(seen.width, 2048);
+		assert.equal(seen.height, 1536);
+		assertHostImageRequestTarget(seen);
+		assert.ok(chunks.some((chunk) => chunk.type === "text-delta" && chunk.text === "ok"));
+		const user = sentBody.params.messages.find((message) => message.role === "user");
+		assert.deepEqual(user.content.map((part) => part.type), ["text", "image"]);
+	} finally {
+		globalThis.fetch = previousFetch;
+	}
 });
 
 test("the official client catalog supplies modalities, efforts and plan gating", () => {
