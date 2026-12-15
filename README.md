@@ -1,5 +1,8 @@
 # dsh-commandcode-plus
 
+> [!NOTE]
+> **Moved to [`yumusb/dsh-plugins`](https://github.com/yumusb/dsh-plugins/tree/main/packages/commandcode-plus)** — active development and releases now happen in the monorepo (`packages/commandcode-plus`). The npm package name (`dsh-commandcode-plus`) is unchanged.
+
 English | [中文](README.zh.md)
 
 A DSH LLM adapter for [Command Code](https://commandcode.ai), a coding-agent subscription. Its **model list and per-model wire protocol are read live** instead of from a snapshot shipped inside the DSH package — which is what lets one route serve every model the service offers, across all of its wire protocols.

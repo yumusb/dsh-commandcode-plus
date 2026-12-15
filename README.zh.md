@@ -1,5 +1,8 @@
 # dsh-commandcode-plus
 
+> [!NOTE]
+> **已迁移至 [`yumusb/dsh-plugins`](https://github.com/yumusb/dsh-plugins/tree/main/packages/commandcode-plus)** —— 后续开发与版本发布均在 Monorepo 的 `packages/commandcode-plus` 目录进行，npm 包名（`dsh-commandcode-plus`）保持不变。
+
 [English](README.md) | 中文
 
 DSH 的 [Command Code](https://commandcode.ai) 适配器。Command Code 是一个编程 Agent 订阅服务。本插件**实时读取**模型清单和每个模型使用的线路协议，不依赖 DSH 包里那份快照——所以一条路由就能用上服务端的全部模型，不管它讲哪种协议。
